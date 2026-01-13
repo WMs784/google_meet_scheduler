@@ -8,18 +8,81 @@
         width: 300px;
         padding: 8px;
       }
-      .event {
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         margin-bottom: 8px;
       }
-      .meet {
+      .refresh-btn {
+        background: #1a73e8;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 4px 8px;
         font-size: 12px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+      .refresh-btn:hover {
+        background: #1557b0;
+      }
+      .refresh-btn:disabled {
+        background: #dadce0;
+        cursor: not-allowed;
+      }
+      .event {
+        margin-bottom: 12px;
+        padding: 8px;
+        border-left: 3px solid #1a73e8;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+      }
+      .event-title {
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: #202124;
+      }
+      .event-time {
+        font-size: 12px;
+        color: #5f6368;
+        margin-top: 2px;
+      }
+      .meet {
+        font-size: 11px;
         color: #1a73e8;
+        text-decoration: none;
         word-break: break-all;
+        display: block;
+        margin-top: 4px;
+        padding: 4px 8px;
+        background-color: #e8f0fe;
+        border-radius: 12px;
+        border: 1px solid #dadce0;
+      }
+      .meet:hover {
+        background-color: #d2e3fc;
+        text-decoration: underline;
+      }
+      .no-meet {
+        font-size: 11px;
+        color: #5f6368;
+        font-style: italic;
+        margin-top: 4px;
+      }
+      .reminder-info {
+        font-size: 10px;
+        color: #34a853;
+        margin-top: 4px;
+        font-style: italic;
       }
     </style>
   </head>
   <body>
-    <h3>本日の予定</h3>
+    <div class="header">
+      <h3>本日の予定</h3>
+      <button id="refresh-btn" class="refresh-btn">更新</button>
+    </div>
     <div id="events">読み込み中...</div>
 
     <script src="dist/popup.js"></script>

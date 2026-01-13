@@ -3,7 +3,7 @@
   "name": "Google Meet Scheduler",
   "version": "0.1",
   "description": "Show today's Google Meet events",
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "alarms", "tabs"],
   "background": {
     "service_worker": "dist/background.js"
   },
