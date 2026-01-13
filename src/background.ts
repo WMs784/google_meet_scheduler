@@ -1,9 +1,4 @@
-export type TodayEvent = {
-  title: string;
-  eventId: string;
-  meetUrl?: string;
-  startTime?: string; // "HH:mm"
-};
+import type { TodayEvent } from "./content-script.js";
 
 // ==============================
 // 状態
@@ -92,6 +87,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "SET_EVENTS") {
+    console.log("[background] Received events:", msg.events);
     todayEvents = msg.events;
     scheduleEventReminders(todayEvents);
     sendResponse({ ok: true });

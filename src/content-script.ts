@@ -6,7 +6,7 @@ export type TodayEvent = {
   title: string;
   eventId: string;
   meetUrl?: string;
-  startTimestamp?: number;
+  startTime?: string;
 };
 
 // ==============================
@@ -15,13 +15,6 @@ export type TodayEvent = {
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function toTodayTimestamp(startTime: string): number {
-  const [h, m] = startTime.split(":").map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
 }
 
 // ==============================
@@ -35,7 +28,9 @@ function extractMeetUrlFromModal(): string | undefined {
 
   if (details) {
     const match = details.match(/https:\/\/meet\.google\.com\/[a-z-]+/);
-    if (match) return match[0];
+    if (match) {
+      return match[0];
+    }
   }
 
   // ② anchor から取得（フォールバック）
@@ -43,27 +38,35 @@ function extractMeetUrlFromModal(): string | undefined {
     '#xDetDlgVideo a[href*="meet.google.com"]'
   );
 
-  return link?.href;
+  if (link?.href) {
+    return link.href;
+  }
+
+  return undefined;
 }
 
-function extractEventTimeFromModal(): string | undefined {
-  // イベント詳細モーダルから開始時刻を抽出
-  const timeElements = document.querySelectorAll(
-    '#xDetDlg [role="heading"] + div, #xDetDlg .kO001e, #xDetDlg .EP7lqf'
-  );
+function extractStartTimeFromText(text: string): string | undefined {
+  // 午後11:55 / 午前9:00
+  const withMinutes = text.match(/(午前|午後)(\d{1,2}):(\d{2})/);
+  if (withMinutes) {
+    let hour = Number(withMinutes[2]);
+    const minute = withMinutes[3];
 
-  for (const element of Array.from(timeElements)) {
-    const text = element.textContent?.trim();
-    if (!text) continue;
+    if (withMinutes[1] === "午後" && hour !== 12) hour += 12;
+    if (withMinutes[1] === "午前" && hour === 12) hour = 0;
 
-    const jpMatch = text.match(/(午前|午後)(\d{1,2}):(\d{2})/);
-    if (jpMatch) {
-      const [, meridiem, h, m] = jpMatch;
-      let hour = Number(h);
-      if (meridiem === "午後" && hour !== 12) hour += 12;
-      if (meridiem === "午前" && hour === 12) hour = 0;
-      return `${hour.toString().padStart(2, "0")}:${m}`;
-    }
+    return `${hour.toString().padStart(2, "0")}:${minute}`;
+  }
+
+  // 午前12時 / 午後3時（分なし）
+  const withoutMinutes = text.match(/(午前|午後)(\d{1,2})時/);
+  if (withoutMinutes) {
+    let hour = Number(withoutMinutes[2]);
+
+    if (withoutMinutes[1] === "午後" && hour !== 12) hour += 12;
+    if (withoutMinutes[1] === "午前" && hour === 12) hour = 0;
+
+    return `${hour.toString().padStart(2, "0")}:00`;
   }
 
   return undefined;
@@ -74,12 +77,20 @@ function extractEventTimeFromModal(): string | undefined {
 // ==============================
 
 async function getTodayEvents(): Promise<TodayEvent[]> {
-  const todayHeader = document.querySelector<HTMLElement>(
+  console.log("[content-script] Starting getTodayEvents()");
+
+  // 今日のヘッダーを探す - 複数のパターンを試す
+  let todayHeader = document.querySelector<HTMLElement>(
     '[role="columnheader"] [aria-label*="今日"]'
   );
 
   if (!todayHeader) {
-    console.warn("[content-script] 今日のヘッダーが見つかりません");
+    todayHeader = document.querySelector<HTMLElement>(
+      '[role="columnheader"] [aria-label*="Today"]'
+    );
+  }
+
+  if (!todayHeader) {
     return [];
   }
 
@@ -87,14 +98,12 @@ async function getTodayEvents(): Promise<TodayEvent[]> {
     ?.dataset.datekey;
 
   if (!dateKey) {
-    console.warn("[content-script] data-datekey が取得できません");
     return [];
   }
 
   const todayCells = document.querySelectorAll<HTMLElement>(
     `[role="gridcell"][data-datekey="${dateKey}"]`
   );
-
   const events: TodayEvent[] = [];
 
   for (const cell of Array.from(todayCells)) {
@@ -115,7 +124,7 @@ async function getTodayEvents(): Promise<TodayEvent[]> {
 
       // ③ Meet URL と開始時刻を抽出
       const meetUrl = extractMeetUrlFromModal();
-      const startTime = extractEventTimeFromModal();
+      const startTime = extractStartTimeFromText(title);
 
       events.push({
         title,
@@ -149,14 +158,4 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     });
     return true; // async
   }
-});
-
-const startTime = extractEventTimeFromModal();
-const startTimestamp = startTime ? toTodayTimestamp(startTime) : undefined;
-
-events.push({
-  title,
-  eventId: chip.dataset.eventid ?? "",
-  meetUrl,
-  startTimestamp,
 });
