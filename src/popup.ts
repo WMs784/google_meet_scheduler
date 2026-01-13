@@ -38,7 +38,6 @@ function loadEvents() {
         refreshBtn.textContent = "更新";
 
         if (chrome.runtime.lastError) {
-          console.warn("Tab message error:", chrome.runtime.lastError.message);
           showError("Google Calendar ページを再読み込みしてください");
           return;
         }
@@ -63,6 +62,20 @@ refreshBtn.addEventListener("click", loadEvents);
 // 初回読み込み
 loadEvents();
 
+// イベント開始までの分数を計算
+function getMinutesUntilEvent(startTime: string): number {
+  const now = new Date();
+  const [hours, minutes] = startTime.split(':').map(Number);
+  const eventDate = new Date();
+  eventDate.setHours(hours, minutes, 0, 0);
+  return Math.floor((eventDate.getTime() - now.getTime()) / (1000 * 60));
+}
+
+// イベントが現在進行中または開始済みかチェック
+function isEventActive(minutesUntil: number): boolean {
+  return minutesUntil <= 1 && minutesUntil >= -5;
+}
+
 function displayEvents(events: TodayEvent[]) {
   container.innerHTML = "";
 
@@ -83,15 +96,9 @@ function displayEvents(events: TodayEvent[]) {
     if (ev.startTime) {
       const time = document.createElement("div");
       time.className = "event-time";
+      const minutesUntilEvent = getMinutesUntilEvent(ev.startTime);
 
-      // 開始時刻までの分数を計算
-      const now = new Date();
-      const [hours, minutes] = ev.startTime.split(':').map(Number);
-      const eventDate = new Date();
-      eventDate.setHours(hours, minutes, 0, 0);
-      const minutesUntilEvent = Math.floor((eventDate.getTime() - now.getTime()) / (1000 * 60));
-
-      if (minutesUntilEvent <= 1 && minutesUntilEvent >= -5) {
+      if (isEventActive(minutesUntilEvent)) {
         time.textContent = `開始時刻: ${ev.startTime} (進行中/開始済み)`;
         time.style.color = "#d93025";
         time.style.fontWeight = "600";
@@ -112,15 +119,9 @@ function displayEvents(events: TodayEvent[]) {
       if (ev.startTime) {
         const reminder = document.createElement("div");
         reminder.className = "reminder-info";
+        const minutesUntilEvent = getMinutesUntilEvent(ev.startTime);
 
-        // 開始時刻までの分数を再計算
-        const now = new Date();
-        const [hours, minutes] = ev.startTime.split(':').map(Number);
-        const eventDate = new Date();
-        eventDate.setHours(hours, minutes, 0, 0);
-        const minutesUntilEvent = Math.floor((eventDate.getTime() - now.getTime()) / (1000 * 60));
-
-        if (minutesUntilEvent <= 1 && minutesUntilEvent >= -5) {
+        if (isEventActive(minutesUntilEvent)) {
           reminder.textContent = "※ Meet URLが自動で開かれました";
           reminder.style.color = "#d93025";
         } else {
